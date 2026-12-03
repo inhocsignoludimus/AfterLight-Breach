@@ -122,7 +122,7 @@ js/lib/PEERJS-LICENSE.txt  licença MIT do PeerJS
 
 **Todos os direitos reservados** © 2026 Rodrigo Torquato Mazzoli — In Hoc Signo Ludimus.
 
-O código e os recursos deste repositório estão disponíveis para consulta e para jogar online, mas **não** podem ser copiados, modificados ou redistribuídos sem autorização por escrito. Não há licença de código aberto por enquanto. Isso pode mudar no futuro. O PeerJS e a fonte Pixelify Sans mantêm as licenças próprias citadas acima.
+O código e os recursos deste repositório estão disponíveis para consulta e para jogar online, mas **não** podem ser copiados, modificados ou redistribuídos sem autorização por escrito. Todos os jogos do estúdio In Hoc Signo Ludimus são de propriedade exclusiva de Rodrigo Torquato Mazzoli, sem licença de código aberto. O PeerJS e a fonte Pixelify Sans mantêm as licenças próprias citadas acima.
 
 ---
 
@@ -241,4 +241,4 @@ js/lib/PEERJS-LICENSE.txt  PeerJS MIT license
 
 **All rights reserved** © 2026 Rodrigo Torquato Mazzoli — In Hoc Signo Ludimus.
 
-The code and assets in this repository are available to read and to play online, but may **not** be copied, modified or redistributed without written permission. There is no open-source license for now. That may change in the future. PeerJS and the Pixelify Sans font keep their own licenses, cited above.
+The code and assets in this repository are available to read and to play online, but may **not** be copied, modified or redistributed without written permission. All games by the In Hoc Signo Ludimus studio are the exclusive property of Rodrigo Torquato Mazzoli, with no open-source license. PeerJS and the Pixelify Sans font keep their own licenses, cited above.
