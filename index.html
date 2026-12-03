@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>After Light: Breach</title>
+<style>
+@font-face{font-family:'Pixelify Sans';src:url(assets/fonts/pixelify-sans-latin-400-normal.woff2) format('woff2');font-weight:400}
+@font-face{font-family:'Pixelify Sans';src:url(assets/fonts/pixelify-sans-latin-600-normal.woff2) format('woff2');font-weight:600}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#0e0c0a;overflow:hidden;font-family:'Pixelify Sans',monospace;color:#eadfc8}
+canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none;image-rendering:pixelated}
+button{font-family:inherit;cursor:pointer}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;flex-direction:column;z-index:50;overflow-y:auto;padding:16px}
+/* splash */
+#splash{display:none;background:#07080b;z-index:90;justify-content:center;gap:10px;cursor:pointer;animation:fin .8s}
+#splash img{width:min(180px,40vw);filter:drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+#splash h2{margin:8px 0 0;font-weight:600;letter-spacing:6px;color:#e8d8b8;font-size:clamp(18px,3.6vw,30px);text-align:center}
+#splash div{color:#a89878;letter-spacing:3px} #splash small{color:#5a5040;margin-top:18px}
+#splash.out{opacity:0;transition:opacity .45s}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+/* menu */
+.scr{position:fixed;inset:0;display:none;z-index:50}
+#menu{flex-direction:column;justify-content:flex-end;padding:clamp(16px,4vw,48px);gap:14px;pointer-events:none}
+#menu>*{pointer-events:auto}
+.logo{font-size:clamp(40px,8vw,84px);font-weight:600;color:#f0c878;line-height:.95;text-shadow:0 0 22px rgba(255,150,50,.35),4px 4px 0 #2a1408}
+.logo span{display:block;font-size:.34em;letter-spacing:.42em;color:#c8d4d8;text-shadow:2px 2px 0 #000}
+#m-items{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+#m-items button{background:none;border:none;color:#d8d0bc;font-size:clamp(20px,3vw,26px);padding:4px 2px;text-shadow:2px 2px 0 #000;letter-spacing:1px}
+#m-items button:hover,#m-items button:focus-visible{color:#fff2c0;transform:translateX(6px);outline:none}
+#m-items em{font-style:normal;background:#c8502a;color:#fff;font-size:.6em;padding:1px 7px;border-radius:9px;vertical-align:middle}
+#m-prof{position:absolute;top:16px;right:16px}
+#m-foot{font-size:12px;color:#8a98a0;text-shadow:1px 1px 0 #000}
+.lvl{background:rgba(6,10,16,.7);border:1px solid #3a4a52;padding:8px 12px;border-radius:4px;min-width:190px}
+.lvl b{display:block;color:#f0c878} .lvl i{display:block;height:6px;background:#1e262c;margin:5px 0;border-radius:3px;overflow:hidden} .lvl s{display:block;height:100%;background:#f0b040;text-decoration:none}
+.lvl small{color:#8a98a0}
+/* panels */
+.panel{align-items:center;justify-content:center;background:rgba(4,8,14,.55);overflow-y:auto;padding:12px}
+.win{background:rgba(16,20,24,.95);border:2px solid #3e4e56;border-radius:4px;padding:14px;width:min(980px,100%);margin:auto;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;align-items:center;gap:12px} .hd h3{margin:0;font-size:22px;flex:1;color:#f0c878}
+.hd button,.btns button,.wide{background:#24303a;color:#d8e0e4;border:1px solid #4a5a64;padding:7px 14px;border-radius:3px;font-size:15px}
+.btns{display:flex;gap:8px;flex-wrap:wrap} .btns button:disabled{opacity:.4;cursor:not-allowed}
+.note{color:#8a98a0;font-size:13px;margin:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .row label{width:130px;color:#9aa8b0;font-size:14px}
+.seg{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.seg button{flex:1;min-width:64px;padding:8px 6px;background:#1e262c;color:#b8c4ca;border:1px solid #3e4e56;border-radius:3px;font-size:14px}
+.seg button.on{background:#6a4a22;color:#fff2d0;border-color:#c89a50}
+.go{padding:12px;font-size:22px;font-weight:600;background:#a85a1e;color:#fff4dc;border:2px solid #f0a050;border-radius:4px;box-shadow:0 4px 0 #4a2208}
+.go:disabled{opacity:.4;box-shadow:none}
+.ng{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px} .ngs{display:flex;flex-direction:column;gap:9px}
+#n-maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.mapc{display:flex;flex-direction:column;align-items:flex-start;gap:3px;background:#1a2228;border:2px solid #34444c;border-radius:3px;padding:6px;color:#d8e0e4;text-align:left}
+.mapc img{width:100%;aspect-ratio:5/4;image-rendering:pixelated;background:#0c1014}
+.mapc b{font-size:13px} .mapc span{font-size:10px;color:#8a98a0} .mapc.on{border-color:#f0b040;background:#2a2a22}
+@media(max-width:700px){ .ng{grid-template-columns:1fr} #n-maps{grid-template-columns:repeat(4,minmax(0,1fr))} .mapc span{display:none} .mapc b{font-size:11px} }
+table.srv th{color:#9aa8b0;font-weight:400;border-bottom:1px solid #3e4e56} table.srv td.empty{text-align:center;color:#6a7a82;padding:28px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap} .tabs button{background:#1e262c;color:#b8c4ca;border:1px solid #3e4e56;padding:7px 14px;border-radius:3px 3px 0 0;font-size:15px} .tabs button.on{background:#34444c;color:#fff}
+#o-body{display:flex;flex-direction:column;gap:10px}
+table.binds{min-width:0;width:100%} table.binds td{padding:3px 6px;border-bottom:1px solid #222c32}
+.key{min-width:110px;background:#1a2228;color:#f0e0b0;border:1px solid #4a5a64;padding:4px 10px;border-radius:3px;font-size:14px} .key.wait{color:#ff9a5a;border-color:#ff9a5a}
+#o-xh button{font-size:20px;background:#12181c}
+.arow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #222c32} .arow h4{width:150px;margin:0;font-weight:400;color:#c8d4d8;font-size:14px}
+.chip{display:flex;align-items:center;gap:6px;background:#1a2228;border:2px solid #3e4e56;border-radius:3px;padding:3px 8px;color:#c8d4d8;font-size:12px}
+.chip.on{background:#3a3220;box-shadow:0 0 0 2px #f0b040 inset}
+canvas.px{image-rendering:pixelated}
+#c-reel{position:relative;height:150px;overflow:hidden;background:#0a0e12;border:1px solid #3e4e56;border-radius:3px}
+#c-reel::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#f0b040;box-shadow:0 0 10px #f0b040}
+.strip{display:flex;gap:8px;padding:10px;will-change:transform}
+.card{flex:none;width:132px;height:128px;background:linear-gradient(#1e262c,#161c20);border-bottom:5px solid var(--rc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:3px}
+.card span{font-size:11px;text-align:center;color:#c8d4d8;padding:0 4px}
+#c-result{display:none} #c-result.show{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:2px solid var(--rc);border-radius:4px;background:rgba(0,0,0,.3);animation:fin .4s}
+#c-result .got{color:#9aa8b0} #c-result b{font-size:20px} #c-result button{background:#24303a;color:#fff;border:1px solid #6a7a84;padding:6px 16px;border-radius:3px}
+#over-xp{text-align:center;color:#f0c878}
+.inp{flex:1;min-width:0;background:#0e1418;color:#f0e6d0;border:1px solid #4a5a64;border-radius:3px;padding:8px 10px;font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+.inp.code{text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:22px;margin:6px 0;width:100%}
+.mpcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px} .box2{background:#141a1e;border:1px solid #34444c;border-radius:3px;padding:10px;display:flex;flex-direction:column;gap:6px} .box2 h4{margin:0;color:#c8d4d8}
+#mp-lobby{display:none;flex-direction:column;gap:10px} .lcode{font-size:18px} .lcode b{font-size:30px;letter-spacing:6px;color:#f0c878;margin:0 8px} .lcode small{color:#8a98a0}
+#mp-players{display:grid;grid-template-columns:1fr 1fr;gap:8px} #mp-players h4{grid-column:1/-1;margin:0;font-weight:400} .team{background:#141a1e;border:1px solid #34444c;border-radius:3px;padding:8px;display:flex;flex-direction:column;gap:3px;min-height:60px}
+.team.ct b{color:#8ac4ff} .team.t b{color:#f0a860} #mp-settings select{flex:1;background:#1e262c;color:#d8e0e4;border:1px solid #3e4e56;padding:7px;border-radius:3px;font:inherit}
+.warn{color:#e8a050}
+/* HUD */
+#hud{display:none}
+#top{position:fixed;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(10,10,14,.6);padding:4px 12px;border-radius:4px;z-index:10;font-size:18px;white-space:nowrap}
+#top .sc i{font-style:normal;font-size:24px;font-weight:600}
+#top .side{font-size:12px;padding:1px 5px;border-radius:2px}
+.side.ct{background:#2a4a7a;color:#cfe2ff} .side.t{background:#7a4a1a;color:#ffe2b8}
+#top .alive{color:#7ab0ff;font-size:10px;letter-spacing:1px} #top .alive.red{color:#ff7a6a}
+#top .timer{min-width:64px;text-align:center;font-size:22px} .bombt{color:#ff6a4a;font-size:16px;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.4}}
+#radar{position:fixed;top:8px;left:8px;width:min(200px,26vw);background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);z-index:10;image-rendering:pixelated}
+#hp{position:fixed;left:12px;bottom:12px;font-size:26px;display:flex;gap:16px;align-items:baseline;z-index:10;text-shadow:2px 2px 0 #000}
+#hp .hpv.low{color:#ff5a4a} #hp .arv{color:#9ab8d8;font-size:20px} #hp .kit{color:#8ad07a;font-size:20px}
+#ammo{position:fixed;right:14px;bottom:12px;text-align:right;z-index:10;text-shadow:2px 2px 0 #000;font-size:28px}
+#ammo .wn{display:block;font-size:14px;color:#c8b898} #ammo small{font-size:16px;color:#a89878;margin-left:4px}
+.nds{font-size:16px;display:flex;gap:6px;justify-content:flex-end} .nd.he{color:#8aa86a} .nd.fl{color:#e8e8e8} .nd.sm{color:#9ab0c8}
+#money{position:fixed;left:12px;bottom:48px;font-size:22px;color:#8ad07a;z-index:10;text-shadow:2px 2px 0 #000} #money .cb{font-size:16px}
+#feed{position:fixed;right:10px;top:10px;z-index:10;font-size:13px;text-align:right;display:flex;flex-direction:column;gap:3px}
+#feed div{background:rgba(0,0,0,.55);padding:2px 8px;border-radius:2px} #feed .blue{color:#8ac4ff} #feed .red{color:#ff8a7a} #feed em{color:#c8b898;font-style:normal;margin:0 4px}
+#center{position:fixed;top:24%;left:50%;transform:translateX(-50%);text-align:center;font-size:clamp(24px,4.5vw,40px);font-weight:600;z-index:12;opacity:0;transition:opacity .4s;text-shadow:3px 3px 0 #000;pointer-events:none;width:90%}
+#center small{display:block;font-size:.5em;font-weight:400;color:#e8dcc4;margin-top:4px}
+#toast{position:fixed;bottom:22%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:6px 14px;border-radius:3px;z-index:12;opacity:0;transition:opacity .3s;pointer-events:none;font-size:15px;text-align:center;max-width:90%}
+#hint{position:fixed;bottom:30%;left:50%;transform:translateX(-50%);z-index:11;font-size:16px;text-shadow:2px 2px 0 #000;opacity:0;pointer-events:none;color:#f0e0a0}
+#prog{position:fixed;bottom:26%;left:50%;transform:translateX(-50%);width:220px;height:10px;background:rgba(0,0,0,.6);border:1px solid #c8a050;z-index:11;display:none}
+#prog-bar{height:100%;background:#f0b040;width:0}
+#spec{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);z-index:10;display:none;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:3px}
+/* buy */
+#buy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(720px,96vw);max-height:92vh;overflow-y:auto;background:rgba(20,16,12,.94);border:2px solid #6a5232;z-index:30;display:none;flex-direction:column;padding:10px;border-radius:4px}
+.buy-h{display:flex;justify-content:space-between;align-items:center;font-size:22px;margin-bottom:6px} .buy-h .m{color:#8ad07a} .buy-h .x{background:none;border:none;color:#c8b898;font-size:20px}
+.buy-warn{color:#e88a5a;font-size:13px;margin-bottom:6px}
+.buy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.cat h4{margin:2px 0 4px;color:#c89a50;font-weight:400;font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.bi{display:flex;justify-content:space-between;width:100%;padding:7px 8px;margin-bottom:4px;background:#2a2219;color:#eadfc8;border:1px solid #4a3e30;border-radius:3px;font-size:14px}
+.bi:hover{background:#3a2e20;border-color:#c89a50} .bi em{font-style:normal;color:#8ad07a} .bi.poor{opacity:.45} .bi.poor em{color:#e86a5a} .bi.own em{color:#a89878} .bi:disabled{opacity:.35}
+/* score */
+#score{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:25;pointer-events:none}
+#score-table,#over-table{background:rgba(12,10,8,.9);padding:12px 16px;border:1px solid #4a3e30;border-radius:4px}
+table{border-collapse:collapse;font-size:15px;min-width:min(440px,90vw)} td,th{padding:3px 10px;text-align:left} td+td,th+th{text-align:right}
+tr.hdr th{padding-top:10px;font-weight:600} tr.hdr.ct th:first-child{color:#8ac4ff} tr.hdr.t th:first-child{color:#f0a860} tr.dead td{opacity:.45} tr.me td{color:#f0d070}
+/* pause / over */
+#pause,#over{display:none;background:rgba(6,6,10,.75);z-index:60;justify-content:flex-start}
+.box{background:#1a1612;border:2px solid #6a5232;padding:18px;border-radius:4px;display:flex;flex-direction:column;gap:10px;min-width:260px;align-items:stretch;margin:auto}
+.box h2{margin:0 0 4px;text-align:center;font-size:28px}
+.box button{padding:10px;font-size:18px;background:#2a2219;color:#eadfc8;border:1px solid #6a5232;border-radius:3px}
+#over-score{text-align:center;font-size:36px}
+/* touch */
+.tb{display:none}
+body.touch .tb{display:flex;position:fixed;z-index:20;width:48px;height:48px;border-radius:50%;background:rgba(20,16,12,.55);border:1px solid rgba(255,230,190,.35);color:#f0e0c0;align-items:center;justify-content:center;font-size:18px}
+#t-reload{right:14px;bottom:70px} #t-use{right:14px;bottom:128px;width:52px;height:52px;font-weight:600} #t-swap{right:74px;bottom:84px} #t-nade{right:74px;bottom:142px}
+#t-buy{left:12px;bottom:96px} #t-drop{left:68px;bottom:96px}
+body.touch #t-score,body.touch #t-pause{width:36px;height:36px;font-size:14px;top:8px} #t-pause{right:8px} #t-score{right:50px}
+body.touch #ammo{bottom:10px;right:14px;font-size:20px}
+body.touch #feed{top:52px;font-size:11px}
+body.touch #radar{width:min(150px,22vw)}
+body.touch #hp{font-size:20px} body.touch #money{font-size:18px;bottom:40px}
+.stick{position:fixed;width:100px;height:100px;border-radius:50%;border:2px solid rgba(255,230,190,.3);background:rgba(0,0,0,.18);display:none;z-index:15;pointer-events:none}
+.stick i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:rgba(255,230,190,.45)}
+.stick.fire{border-color:rgba(255,90,60,.8)} .stick.fire i{background:rgba(255,110,70,.7)}
+@media (max-height:500px){ .seg button{padding:5px} .win{gap:6px} #menu{gap:6px} #m-items button{font-size:18px;padding:2px} }
+.clsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.clsc{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;column-gap:8px;align-items:start;text-align:left;background:#1a2228;border:2px solid #34444c;border-radius:3px;padding:6px;color:#d8e0e4}
+.clsc canvas{grid-row:1/3;width:44px!important;height:60px!important;image-rendering:pixelated}
+.clsc b{font-size:14px;color:#f0e0b0} .clsc small{font-size:11px;color:#8a98a0;line-height:1.25}
+.clsc.on{border-color:#f0b040;background:#2a2a22}
+.fl{font-size:15px} .fl.red{color:#e8604a} .fl.blu{color:#6aa8f0}
+#clsmenu{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(4,8,14,.6);padding:12px}
+#clsmenu .win{width:min(760px,100%)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <canvas id="radar"></canvas>
+  <div id="top"></div>
+  <div id="feed"></div>
+  <div id="money"></div>
+  <div id="hp"></div>
+  <div id="ammo"></div>
+  <div id="center"></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+  <div id="prog"><div id="prog-bar"></div></div>
+  <div id="spec"></div>
+  <div id="buy"></div>
+  <div id="score"><div id="score-table"></div></div>
+  <button class="tb" id="t-reload">⟳</button><button class="tb" id="t-swap">⇄</button><button class="tb" id="t-nade">●</button><button class="tb" id="t-use">E</button>
+  <button class="tb" id="t-buy">🛒</button><button class="tb" id="t-drop">⤓</button><button class="tb" id="t-score">☰</button><button class="tb" id="t-pause">❚❚</button>
+  <div class="stick" id="stick-l"><i id="knob-l"></i></div><div class="stick" id="stick-r"><i id="knob-r"></i></div>
+</div>
+
+<div class="ov" id="splash"><img src="assets/logo-seal.png" alt=""><h2>IN HOC SIGNO LUDIMUS</h2><div id="sp-sub"></div><small id="sp-tap"></small></div>
+
+<div class="scr" id="menu">
+  <div class="logo"><span>AFTER LIGHT</span>BREACH</div>
+  <div id="m-prof"></div>
+  <nav id="m-items"></nav>
+  <div id="m-foot"></div>
+</div>
+
+<div class="scr panel" id="s-new"><div class="win">
+  <div class="hd"><h3 id="n-title"></h3><button data-back id="n-back"></button></div>
+  <div class="ng">
+    <div><div id="n-maps"></div><p id="n-desc" class="note"></p></div>
+    <div class="ngs">
+      <div class="row"><label id="nl-mode"></label><div class="seg" id="n-mode"></div></div>
+      <div class="row"><label id="nl-side"></label><div class="seg" id="n-side"></div></div>
+      <div class="row" id="nr-vip"><label id="nl-vip"></label><div class="seg" id="n-vip"></div></div>
+      <div class="row"><label id="nl-diff"></label><div class="seg" id="n-diff"></div></div>
+      <div class="row"><label id="nl-win"></label><div class="seg" id="n-win"></div></div>
+      <button id="n-start" class="go"></button>
+      <p id="n-help" class="note"></p>
+    </div>
+  </div>
+</div></div>
+
+<div class="scr panel" id="s-fort"><div class="win">
+  <div class="hd"><h3 id="f-title"></h3><button data-back id="f-back"></button></div>
+  <p id="f-sub" class="note"></p>
+  <div class="row"><label id="fl-team"></label><div class="seg" id="f-team"></div></div>
+  <div class="row"><label id="fl-diff"></label><div class="seg" id="f-diff"></div></div>
+  <div class="row"><label id="fl-caps"></label><div class="seg" id="f-caps"></div></div>
+  <div id="f-cls" class="clsgrid"></div>
+  <p id="f-desc" class="note"></p>
+  <button id="f-start" class="go"></button>
+</div></div>
+
+<div id="clsmenu"><div class="win">
+  <div class="hd"><h3 id="cm-title"></h3><button id="cm-close">✕</button></div>
+  <div id="cm-list" class="clsgrid"></div>
+</div></div>
+
+<div class="scr panel" id="s-mp"><div class="win">
+  <div class="hd"><h3 id="mp-title"></h3><button data-back id="mp-back"></button></div>
+  <div class="row"><label id="mp-lname"></label><input id="mp-name" maxlength="14" class="inp"></div>
+  <div id="mp-home">
+    <div class="mpcols">
+      <div class="box2"><h4 id="mp-hc"></h4><p class="note" id="mp-htxt"></p><button id="mp-create" class="go"></button></div>
+      <div class="box2"><h4 id="mp-hj"></h4><input id="mp-code" maxlength="5" class="inp code" autocomplete="off"><button id="mp-join" class="go"></button></div>
+    </div>
+  </div>
+  <div id="mp-lobby">
+    <div id="mp-lcode" class="lcode"></div>
+    <div id="mp-players"></div>
+    <div class="row"><label id="mp-lside"></label><div class="seg" id="mp-side"></div></div>
+    <div id="mp-settings"></div>
+    <div class="btns"><button id="mp-start" class="go"></button><button id="mp-leave"></button></div>
+  </div>
+  <p id="mp-status" class="note warn"></p>
+  <p id="mp-where" class="note"></p>
+</div></div>
+
+<div class="scr panel" id="s-opt"><div class="win">
+  <div class="hd"><h3 id="o-title"></h3><button data-back id="o-back"></button></div>
+  <div class="tabs" id="o-tabs"></div><div id="o-body"></div>
+</div></div>
+
+<div class="scr panel" id="s-ars"><div class="win">
+  <div class="hd"><h3 id="a-title"></h3><span id="a-count" class="note"></span><button data-back id="a-back"></button></div>
+  <div class="tabs" id="a-tabs"></div><div id="a-body"></div><p id="a-note" class="note"></p>
+</div></div>
+
+<div class="scr panel" id="s-crate"><div class="win">
+  <div class="hd"><h3 id="c-title"></h3><button data-back id="c-back"></button></div>
+  <div id="c-prof"></div>
+  <div id="c-reel"></div>
+  <div id="c-result"></div>
+  <button id="c-open" class="go"></button><p id="c-none" class="note"></p>
+  <p id="c-odds" class="note"></p>
+</div></div>
+
+<div class="ov" id="net-lost" style="display:none;z-index:95;background:rgba(6,6,10,.85)"><div class="box"><h2 id="net-lost-t"></h2><button id="net-lost-b"></button></div></div>
+<div class="ov" id="pause"><div class="box"><h2 id="p-title"></h2><button id="b-resume"></button>
+  <div class="row"><label id="l-vol"></label><input type="range" id="vol" min="0" max="100" style="flex:1"></div><button id="b-quit"></button></div></div>
+<div class="ov" id="over"><div class="box"><h2 id="over-title"></h2><div id="over-score"></div><div id="over-xp"></div><div id="over-table"></div><button id="b-again"></button><button id="b-menu"></button></div></div>
+
+<script src="js/engine.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/map.js"></script>
+<script src="js/props.js"></script>
+<script src="js/deco.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/cosmetics.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/view.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/fortress.js"></script>
+<script src="js/net.js"></script>
+</body>
+</html>
